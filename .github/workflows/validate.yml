@@ -33,7 +33,7 @@ jobs:
         run: |
           STAGE_DIR="$RUNNER_TEMP/copng-release-stage"
           mkdir -p "$STAGE_DIR/SKSE/Plugins" "$STAGE_DIR/PrismaUI/views"
-          printf 'smoke placeholder dll\n' > "$STAGE_DIR/SKSE/Plugins/CodexOfPowerNG.dll"
+          printf 'MZ smoke placeholder dll\n' > "$STAGE_DIR/SKSE/Plugins/CodexOfPowerNG.dll"
           cp -R SKSE/Plugins/CodexOfPowerNG "$STAGE_DIR/SKSE/Plugins/"
           cp -R PrismaUI/views/codexofpowerng "$STAGE_DIR/PrismaUI/views/"
           bash scripts/package_release.sh "$STAGE_DIR" "$RUNNER_TEMP/Codex of Power NG-smoke.zip"

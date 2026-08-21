@@ -9,6 +9,19 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-08-21
+
+### Fixed
+- Applied weapon-speed build bonuses as complete multipliers with the `1.0x` identity, preventing a positive speed bonus from reducing attacks to a `0.x` multiplier.
+- Made Quick Register inventory fallback consistent between list generation and item consumption when Skyrim's `InventoryChanges` data is unavailable or empty.
+- Aligned CMake, vcpkg, generated plugin, and release metadata with the `1.2.1` release line.
+- Removed the unreachable random-reward generation path while retaining legacy save migration, refund, and undo compatibility.
+- Hardened release ZIP validation against unsafe, duplicate, and development-only entries, and added SHA-256 sidecar generation and verification.
+
+### Notes
+- Detailed release note: `docs/releases/v1.2.1.md`
+- Save compatibility policy remains unchanged: Codex of Power / SVCollection is not compatible.
+
 ## [1.2.0] - 2026-03-22
 
 ### Added

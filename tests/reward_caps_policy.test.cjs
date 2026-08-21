@@ -5,11 +5,9 @@ const path = require("node:path");
 
 const capsPath = path.join(__dirname, "..", "include", "CodexOfPowerNG", "RewardCaps.h");
 const rewardStateStorePath = path.join(__dirname, "..", "include", "CodexOfPowerNG", "RewardStateStore.h");
-const corePath = path.join(__dirname, "..", "src", "RewardsCore.cpp");
 const rewardsPath = path.join(__dirname, "..", "src", "Rewards.cpp");
 const enginePath = path.join(__dirname, "..", "src", "RewardsSyncEngine.cpp");
 const runtimePath = path.join(__dirname, "..", "include", "CodexOfPowerNG", "RewardsSyncRuntime.h");
-const randomTablesPath = path.join(__dirname, "..", "src", "RewardsRandomTables.cpp");
 const mainPath = path.join(__dirname, "..", "src", "main.cpp");
 
 function read(p) {
@@ -30,17 +28,9 @@ test("reward cap table defines vanilla-safe thresholds", () => {
   );
 });
 
-test("grant path clamps totals against AV caps before applying reward", () => {
-  const src = read(corePath);
-  assert.match(src, /RewardStateStore::AdjustClamped\(av,\s*delta\)/);
-  assert.match(src, /Reward cap applied:/);
-  assert.match(src, /Reward grant skipped by cap:/);
-});
-
-test("skill rewards store fractional progress but apply whole-level actor deltas", () => {
+test("legacy skill reward compatibility stores fractional progress but applies whole-level actor deltas", () => {
   const capsSrc = read(capsPath);
   const storeSrc = read(rewardStateStorePath);
-  const coreSrc = read(corePath);
   const rewardsSrc = read(rewardsPath);
   const engineSrc = read(enginePath);
 
@@ -58,10 +48,6 @@ test("skill rewards store fractional progress but apply whole-level actor deltas
   assert.match(capsSrc, /std::trunc\(snapped\)/);
 
   assert.match(storeSrc, /using RewardTotalTransition = Ops::RewardTotalTransition<RE::ActorValue>/);
-  assert.match(coreSrc, /ActorAppliedRewardTotal\(av,\s*transition\.nextTotal\)/);
-  assert.match(coreSrc, /ActorAppliedRewardTotal\(av,\s*transition\.previousTotal\)/);
-  assert.match(coreSrc, /CaptureAppliedRewardDelta\(av, outcome\.stateDelta\)/);
-  assert.match(coreSrc, /RestoreActorValue\(RE::ACTOR_VALUE_MODIFIER::kPermanent,\s*av,\s*outcome\.actorDelta\)/);
 
   assert.match(rewardsSrc, /const float previousApplied = ActorAppliedRewardTotal\(av, transition\.previousTotal\);/);
   assert.match(rewardsSrc, /const float nextApplied = ActorAppliedRewardTotal\(av, transition\.nextTotal\);/);
@@ -93,14 +79,6 @@ test("reward sync avoids synchronous fallback loops when scheduler is unavailabl
   assert.doesNotMatch(src, /while \(\s*state->attempt < kCarryWeightQuickResyncMaxAttempts/);
 });
 
-test("weapon reward table avoids AttackDamageMult percent grants", () => {
-  const src = read(randomTablesPath);
-  assert.doesNotMatch(src, /GrantReward\(RE::ActorValue::kAttackDamageMult,/);
-  assert.match(src, /GrantReward\(RE::ActorValue::kOneHanded,/);
-  assert.match(src, /GrantReward\(RE::ActorValue::kTwoHanded,/);
-  assert.match(src, /GrantReward\(RE::ActorValue::kArchery,/);
-});
-
 test("sync/refund paths normalize over-capped totals and include carry-weight diagnostics", () => {
   const rewardsSrc = read(rewardsPath);
   const engineSrc = read(enginePath);
@@ -125,12 +103,6 @@ test("sync/refund paths normalize over-capped totals and include carry-weight di
   assert.match(engineSrc, /Reward sync guard: AV/);
 
   assert.match(runtimeSrc, /carryWeightQuickResync\.rerunRequested/);
-});
-
-test("carry weight reward schedules quick resync after grant", () => {
-  const src = read(corePath);
-  assert.match(src, /if \(av == RE::ActorValue::kCarryWeight[\s\S]*ScheduleCarryWeightQuickResync\(\)/);
-  assert.doesNotMatch(src, /if \(av == RE::ActorValue::kCarryWeight\)[\s\S]*SyncRewardTotalsToPlayer\(\)/);
 });
 
 test("serialization load clamps over-capped reward totals", () => {

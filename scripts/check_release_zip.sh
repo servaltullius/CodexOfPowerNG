@@ -8,6 +8,10 @@ if ! command -v unzip >/dev/null 2>&1; then
   echo "[copng] unzip not found (required for release zip validation)" >&2
   exit 1
 fi
+if ! command -v sha256sum >/dev/null 2>&1; then
+  echo "[copng] sha256sum not found (required for release identity validation)" >&2
+  exit 1
+fi
 
 if [[ ! -f "$ZIP_PATH" ]]; then
   echo "[copng] release zip not found: $ZIP_PATH" >&2
@@ -15,6 +19,31 @@ if [[ ! -f "$ZIP_PATH" ]]; then
 fi
 
 mapfile -t archive_entries < <(unzip -Z1 "$ZIP_PATH")
+
+declare -A seen_entries=()
+archive_invalid=0
+for entry in "${archive_entries[@]}"; do
+  if [[ "$entry" == /* || "$entry" == ../* || "$entry" == */../* || "$entry" == *\\* ]]; then
+    echo "[copng] unsafe release entry: $entry" >&2
+    archive_invalid=1
+  fi
+  if [[ -n "${seen_entries[$entry]:-}" ]]; then
+    echo "[copng] duplicate release entry: $entry" >&2
+    archive_invalid=1
+  fi
+  seen_entries["$entry"]=1
+
+  case "$entry" in
+    *.pdb|*.ilk|*.exp|*.lib|*.log|*/settings.user.json|*/settings.user.json.bak|*/settings.user.json.tmp)
+      echo "[copng] forbidden release entry: $entry" >&2
+      archive_invalid=1
+      ;;
+  esac
+done
+
+if (( archive_invalid != 0 )); then
+  exit 1
+fi
 
 required_entries=(
   "SKSE/Plugins/CodexOfPowerNG.dll"
@@ -53,6 +82,32 @@ done
 
 if (( missing != 0 )); then
   exit 1
+fi
+
+TMP_DIR="$(mktemp -d)"
+cleanup() {
+  rm -rf "$TMP_DIR"
+}
+trap cleanup EXIT
+
+unzip -qq "$ZIP_PATH" "SKSE/Plugins/CodexOfPowerNG.dll" -d "$TMP_DIR"
+DLL_PATH="$TMP_DIR/SKSE/Plugins/CodexOfPowerNG.dll"
+if [[ ! -s "$DLL_PATH" || "$(head -c 2 "$DLL_PATH")" != "MZ" ]]; then
+  echo "[copng] packaged DLL is not a non-empty Windows PE file" >&2
+  exit 1
+fi
+
+CHECKSUM_PATH="${ZIP_PATH}.sha256"
+if [[ -f "$CHECKSUM_PATH" ]]; then
+  EXPECTED_HASH="$(awk 'NR == 1 { print $1 }' "$CHECKSUM_PATH")"
+  ACTUAL_HASH="$(sha256sum "$ZIP_PATH" | awk '{print $1}')"
+  if [[ ! "$EXPECTED_HASH" =~ ^[[:xdigit:]]{64}$ || "$EXPECTED_HASH" != "$ACTUAL_HASH" ]]; then
+    echo "[copng] release checksum mismatch: $CHECKSUM_PATH" >&2
+    exit 1
+  fi
+  echo "[copng] release checksum OK: $ACTUAL_HASH"
+else
+  echo "[copng] release checksum sidecar not found (legacy artifact): $CHECKSUM_PATH" >&2
 fi
 
 echo "[copng] release zip OK: $ZIP_PATH"

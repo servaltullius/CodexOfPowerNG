@@ -53,7 +53,8 @@ Payload:
 ```
 
 ### `window.copng_requestRewards(payloadJson)`
-Requests reward totals via `window.copng_setRewards(...)`.
+Legacy compatibility/recovery endpoint. Requests historical reward totals via
+`window.copng_setRewards(...)`; new registrations no longer create random rewards.
 
 Payload:
 ```json
@@ -175,7 +176,8 @@ Notes:
 - If item restore succeeds but no remaining progression delta can be applied, the success message may include a warning suffix (`[warning: reward rollback not applied]` / `[경고: 보상 롤백이 적용되지 않음]`).
 
 ### `window.copng_refundRewards(payloadJson)`
-Refunds recorded rewards (does not restore consumed items; registrations remain).
+Legacy compatibility/recovery endpoint. Refunds recorded historical rewards
+(does not restore consumed items; registrations remain).
 
 Payload:
 ```json
@@ -284,7 +286,8 @@ Example:
 ```
 
 ### `window.copng_setRewards(jsonOrString)`
-Rewards summary + totals.
+Legacy rewards summary + totals. This callback remains for migration diagnostics
+and recovery; it is not part of the current build-progression loop.
 
 Example:
 ```json

@@ -67,7 +67,7 @@ namespace
 		if (!LookupTotal(anchorTotals, RE::ActorValue::kAttackDamageMult).has_value() ||
 		    !NearlyEqual(*LookupTotal(anchorTotals, RE::ActorValue::kAttackDamageMult), 0.045f) ||
 		    !LookupTotal(anchorTotals, RE::ActorValue::kWeaponSpeedMult).has_value() ||
-		    !NearlyEqual(*LookupTotal(anchorTotals, RE::ActorValue::kWeaponSpeedMult), 0.0355f) ||
+		    !NearlyEqual(*LookupTotal(anchorTotals, RE::ActorValue::kWeaponSpeedMult), 1.0355f) ||
 		    !LookupTotal(anchorTotals, RE::ActorValue::kMeleeDamage).has_value() ||
 		    !NearlyEqual(*LookupTotal(anchorTotals, RE::ActorValue::kMeleeDamage), 3.5f) ||
 		    LookupTotal(anchorTotals, RE::ActorValue::kCriticalChance).has_value()) {
@@ -84,7 +84,7 @@ namespace
 		const auto expansionTotals = ComputeDerivedBuildActorValueTotals(expansionSnapshot);
 		if (LookupTotal(expansionTotals, RE::ActorValue::kAttackDamageMult).has_value() ||
 		    !LookupTotal(expansionTotals, RE::ActorValue::kWeaponSpeedMult).has_value() ||
-		    !NearlyEqual(*LookupTotal(expansionTotals, RE::ActorValue::kWeaponSpeedMult), 0.0355f) ||
+		    !NearlyEqual(*LookupTotal(expansionTotals, RE::ActorValue::kWeaponSpeedMult), 1.0355f) ||
 		    !LookupTotal(expansionTotals, RE::ActorValue::kCriticalChance).has_value() ||
 		    !NearlyEqual(*LookupTotal(expansionTotals, RE::ActorValue::kCriticalChance), 2.4f) ||
 		    !LookupTotal(expansionTotals, RE::ActorValue::kMeleeDamage).has_value() ||
@@ -115,6 +115,14 @@ namespace
 			       NearlyEqual(*LookupTotal(devastationTotals, RE::ActorValue::kUnarmedDamage), 0.5f) &&
 			       LookupTotal(devastationTotals, RE::ActorValue::kDestructionModifier).has_value() &&
 			       NearlyEqual(*LookupTotal(devastationTotals, RE::ActorValue::kDestructionModifier), 0.09f);
+	}
+
+	bool WeaponSpeedBonusIncludesMultiplicativeIdentity()
+	{
+		const auto totals = ComputeDerivedBuildActorValueTotals(
+			MakeSingleOptionSnapshot(BuildSlotId::Attack1, "build.attack.precision", 1500u));
+		const auto weaponSpeed = LookupTotal(totals, RE::ActorValue::kWeaponSpeedMult);
+		return weaponSpeed.has_value() && NearlyEqual(*weaponSpeed, 1.0285f);
 	}
 
 	bool CuratedDefenseEffectsResolveToConcreteActorValues()
@@ -586,6 +594,9 @@ int main()
 	};
 
 	if (!expect(CuratedAttackEffectsResolveToConcreteActorValues(), "attack effects must resolve to concrete actor values")) {
+		return 1;
+	}
+	if (!expect(WeaponSpeedBonusIncludesMultiplicativeIdentity(), "weapon speed must include the 1.0x multiplicative identity")) {
 		return 1;
 	}
 	if (!expect(CuratedDefenseEffectsResolveToConcreteActorValues(), "defense effects must resolve to concrete actor values")) {

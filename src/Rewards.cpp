@@ -1,6 +1,5 @@
 #include "CodexOfPowerNG/Rewards.h"
 
-#include "CodexOfPowerNG/Config.h"
 #include "CodexOfPowerNG/L10n.h"
 #include "CodexOfPowerNG/RewardCaps.h"
 #include "CodexOfPowerNG/RewardStateStore.h"
@@ -10,7 +9,6 @@
 #include "CodexOfPowerNG/TaskScheduler.h"
 #include "CodexOfPowerNG/Util.h"
 
-#include "RewardsInternal.h"
 #include "RewardsSyncEngine.h"
 
 #include <RE/Skyrim.h>
@@ -328,35 +326,6 @@ namespace CodexOfPowerNG::Rewards
 			return;
 		}
 		}
-
-	std::vector<Registration::RewardDelta> MaybeGrantRegistrationReward(
-		std::uint32_t group,
-		std::int32_t totalRegistered) noexcept
-	{
-		std::vector<Registration::RewardDelta> appliedDeltas;
-		const auto settings = GetSettings();
-		if (!settings.enableRewards) {
-			return appliedDeltas;
-		}
-
-		const auto every = settings.rewardEvery;
-		if (every <= 0) {
-			return appliedDeltas;
-		}
-
-		if (totalRegistered <= 0) {
-			return appliedDeltas;
-		}
-
-		if ((totalRegistered % every) != 0) {
-			return appliedDeltas;
-		}
-
-		Internal::BeginRewardDeltaCapture(appliedDeltas);
-		Internal::GrantWeightedRandomReward(group);
-		Internal::EndRewardDeltaCapture();
-		return appliedDeltas;
-	}
 
 	void SyncRewardTotalsToPlayer() noexcept
 	{

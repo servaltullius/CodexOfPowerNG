@@ -8,6 +8,10 @@ if ! command -v zip >/dev/null 2>&1; then
   echo "[copng] zip not found (required for release packaging)" >&2
   exit 1
 fi
+if ! command -v sha256sum >/dev/null 2>&1; then
+  echo "[copng] sha256sum not found (required for release identity)" >&2
+  exit 1
+fi
 
 STAGE_ARG="${1:-}"
 OUTPUT_ZIP="${2:-$DEFAULT_OUTPUT}"
@@ -58,4 +62,8 @@ rm -f "$OUTPUT_ZIP"
   zip -r -FS "$OUTPUT_ZIP" .
 )
 
+OUTPUT_HASH="$(sha256sum "$OUTPUT_ZIP" | awk '{print $1}')"
+printf '%s  %s\n' "$OUTPUT_HASH" "$(basename "$OUTPUT_ZIP")" > "${OUTPUT_ZIP}.sha256"
+
 echo "[copng] packaged release: $OUTPUT_ZIP"
+echo "[copng] packaged checksum: ${OUTPUT_ZIP}.sha256"

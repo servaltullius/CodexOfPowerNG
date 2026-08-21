@@ -256,6 +256,17 @@ namespace CodexOfPowerNG::Builds
 			}
 		}
 
+		void ApplyMultiplicativeActorValueIdentities(
+			std::unordered_map<RE::ActorValue, float, ActorValueHash>& totals) noexcept
+		{
+			const auto weaponSpeedIt = totals.find(RE::ActorValue::kWeaponSpeedMult);
+			if (weaponSpeedIt != totals.end()) {
+				// Skyrim treats a non-zero WeaponSpeedMult as the complete multiplier.
+				// Preserve the 1.0x identity and add the catalog's percentage bonus once.
+				weaponSpeedIt->second += 1.0f;
+			}
+		}
+
 		[[nodiscard]] BuildRuntimeSnapshot SnapshotCurrentBuildRuntime() noexcept
 		{
 			const auto state = SerializationStateStore::SnapshotState();
@@ -372,6 +383,8 @@ namespace CodexOfPowerNG::Builds
 					effectPart.magnitude);
 			}
 		}
+
+		ApplyMultiplicativeActorValueIdentities(totals);
 
 		std::vector<std::pair<RE::ActorValue, float>> out;
 		out.reserve(totals.size());

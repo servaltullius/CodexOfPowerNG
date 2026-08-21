@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(CodexOfPowerNG VERSION 0.1.0 LANGUAGES CXX)
+project(CodexOfPowerNG VERSION 1.2.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -143,8 +143,6 @@ add_commonlibsse_plugin(${PROJECT_NAME}
     src/RegistrationUndo.cpp
     src/Registration.cpp
     src/RewardStateStore.cpp
-    src/RewardsCore.cpp
-    src/RewardsRandomTables.cpp
     src/RewardsSyncEngine.cpp
     src/Rewards.cpp
     src/SerializationSave.cpp
@@ -168,6 +166,7 @@ add_commonlibsse_plugin(${PROJECT_NAME}
     include/CodexOfPowerNG/PrismaUIManager.h
     include/CodexOfPowerNG/Registration.h
     include/CodexOfPowerNG/RegistrationFormId.h
+    include/CodexOfPowerNG/RegistrationInventoryFallback.h
     include/CodexOfPowerNG/RegistrationMaps.h
     include/CodexOfPowerNG/RegistrationQuestGuard.h
     include/CodexOfPowerNG/RegistrationRules.h

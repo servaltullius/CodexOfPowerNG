@@ -5,6 +5,7 @@
 #include "CodexOfPowerNG/Config.h"
 #include "CodexOfPowerNG/Inventory.h"
 #include "CodexOfPowerNG/L10n.h"
+#include "CodexOfPowerNG/RegistrationInventoryFallback.h"
 #include "CodexOfPowerNG/RegistrationQuestGuard.h"
 #include "CodexOfPowerNG/RegistrationStateStore.h"
 #include "CodexOfPowerNG/SerializationStateStore.h"
@@ -220,9 +221,13 @@ namespace CodexOfPowerNG::Registration
 			return result;
 		}
 
-		RE::InventoryEntryData* foundEntry = nullptr;
-		if (auto* changes = player->GetInventoryChanges(); changes && changes->entryList) {
+		RE::InventoryEntryData*            foundEntry = nullptr;
+		RE::TESObjectREFR::InventoryItemMap fallbackInventory;
+		std::size_t                        entriesScanned = 0u;
+		auto*                              changes = player->GetInventoryChanges();
+		if (changes && changes->entryList) {
 			for (auto* entry : *changes->entryList) {
+				++entriesScanned;
 				if (!entry) {
 					continue;
 				}
@@ -231,6 +236,19 @@ namespace CodexOfPowerNG::Registration
 					foundEntry = entry;
 					break;
 				}
+			}
+		}
+
+		if (!foundEntry && Internal::ShouldUseInventorySnapshotFallback(
+			changes != nullptr,
+			changes != nullptr && changes->entryList != nullptr,
+			entriesScanned)) {
+			fallbackInventory = player->GetInventory([item](RE::TESBoundObject& candidate) {
+				return &candidate == item;
+			});
+			const auto fallbackIt = fallbackInventory.find(item);
+			if (fallbackIt != fallbackInventory.end() && fallbackIt->second.second) {
+				foundEntry = fallbackIt->second.second.get();
 			}
 		}
 

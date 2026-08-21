@@ -333,6 +333,28 @@ namespace CodexOfPowerNG::Builds
 			RefreshEquippedWeaponAbilityForHand(player, false);
 			RefreshEquippedWeaponAbilityForHand(player, true);
 		}
+
+		// Skyrim treats WeaponSpeedMult (and AttackDamageMult) == 0.0 and == 1.0 as
+		// identical "100% normal" values, but only deltas added on top of a 1.0 base
+		// resolve as a percentage boost. A delta added on top of the vanilla 0.0
+		// base lands in the "fractional slowdown" zone instead (e.g. +30% becomes
+		// 0.3, which the game reads as 30% speed rather than 130% speed).
+		// Normalize the base to 1.0 once, before any deltas are ever applied, so
+		// our additive deltas always land in the correct zone.
+		void NormalizeSpeedAndDamageMultBaselines(RE::ActorValueOwner* avOwner) noexcept
+		{
+			constexpr float kNormalValue = 1.0f;
+			constexpr float kEpsilon = 0.001f;
+
+			for (auto av : { RE::ActorValue::kWeaponSpeedMult,
+			                  RE::ActorValue::kLeftWeaponSpeedMult,
+			                  RE::ActorValue::kAttackDamageMult }) {
+				const float current = avOwner->GetActorValue(av);
+				if (std::abs(current) < kEpsilon) {
+					avOwner->RestoreActorValue(RE::ACTOR_VALUE_MODIFIER::kPermanent, av, kNormalValue);
+				}
+			}
+		}
 	}
 
 	std::vector<std::pair<RE::ActorValue, float>> ComputeDerivedBuildActorValueTotals(
@@ -424,6 +446,8 @@ namespace CodexOfPowerNG::Builds
 		if (!avOwner) {
 			return;
 		}
+
+		NormalizeSpeedAndDamageMultBaselines(avOwner);
 
 		const auto desiredList = ComputeDerivedBuildActorValueTotals(SnapshotCurrentBuildRuntime());
 		std::unordered_map<RE::ActorValue, float, ActorValueHash> desiredTotals;
